@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UPNFM - Consulta de Notas (Física II)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1100px;
+      width: 100%;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      padding: 30px;
+    }
+    h1 {
+      color: #1a3e60;
+      font-size: 1.8rem;
+      border-bottom: 3px solid #e67e22;
+      padding-bottom: 10px;
+      margin-bottom: 25px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 small { font-size: 0.9rem; font-weight: normal; color: #555; margin-left: auto; }
+    .form-group { margin-bottom: 20px; }
+    label { display: block; font-weight: 600; color: #2c3e50; margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 15px;
+      border: 2px solid #dce1e8;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border 0.3s;
+    }
+    input[type="text"]:focus { border-color: #e67e22; outline: none; }
+    .btn {
+      background: #e67e22;
+      color: white;
+      border: none;
+      padding: 12px 25px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .btn:hover { background: #d35400; }
+    .btn-secondary { background: #3498db; }
+    .btn-secondary:hover { background: #2c7fb8; }
+    .btn-danger { background: #e74c3c; }
+    .btn-danger:hover { background: #c0392b; }
+    .flex-row { display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
+    .error { color: #e74c3c; font-weight: 600; margin-top: 15px; }
+    .success { color: #27ae60; font-weight: 600; margin-top: 15px; }
+    .result-card {
+      margin-top: 25px;
+      border: 1px solid #e0e6ed;
+      border-radius: 12px;
+      padding: 20px;
+      background: #fafcfd;
+      overflow-x: auto;
+    }
+    .student-name { font-size: 1.3rem; font-weight: 600; color: #2c3e50; margin-bottom: 15px; }
+    .grades-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-bottom: 20px;
+    }
+    .grades-table th, .grades-table td {
+      border: 1px solid #dce1e8;
+      padding: 5px 8px;
+      text-align: center;
+    }
+    .grades-table th {
+      background: #eef2f7;
+      font-weight: 600;
+      color: #1a3e60;
+    }
+    .grades-table .group-header {
+      background: #d5e0f0;
+      font-weight: 700;
+    }
+    .grades-table .final-grade {
+      font-weight: 700;
+      color: #e67e22;
+      font-size: 1.1rem;
+    }
+    .observation {
+      margin-top: 20px;
+      padding: 15px;
+      background: #fef9e7;
+      border-left: 6px solid #f1c40f;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .observation strong { color: #1a3e60; }
+    .observation .approved { color: #27ae60; font-weight: 700; }
+    .observation .failed { color: #e74c3c; font-weight: 700; }
+    .code-table {
+      margin-top: 30px;
+      border-top: 2px dashed #bdc3c7;
+      padding-top: 20px;
+    }
+    .code-table table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .code-table th, .code-table td {
+      border: 1px solid #dce1e8;
+      padding: 6px 10px;
+      text-align: left;
+    }
+    .code-table th { background: #eef2f7; }
+    .code-value { font-family: monospace; font-weight: 600; letter-spacing: 2px; }
+    .hidden { display: none; }
+    .mt-20 { margin-top: 20px; }
+    .teacher-panel { margin-top: 30px; border-top: 2px solid #f1c40f; padding-top: 20px; }
+    footer { margin-top: 30px; font-size: 0.8rem; color: #7f8c8d; text-align: center; }
+    @media (max-width: 700px) {
+      .container { padding: 15px; }
+      .flex-row { flex-direction: column; }
+      .btn { width: 100%; }
+      .grades-table { font-size: 0.7rem; }
+      .grades-table th, .grades-table td { padding: 3px 5px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🔒 UPNFM - Notas <small>Física II (ECN‑2405)</small></h1>
+
+  <form id="accessForm">
+    <div class="form-group">
+      <label for="carnet">Número de Carnet</label>
+      <input type="text" id="carnet" placeholder="Ej: 1709000000000" required>
+    </div>
+    <div class="form-group">
+      <label for="codigo">Código de acceso (4 caracteres)</label>
+      <input type="text" id="codigo" placeholder="Ej: a29d" maxlength="4" required>
+    </div>
+    <div class="flex-row">
+      <button type="submit" class="btn">🔍 Ver calificaciones</button>
+      <button type="button" id="showTeacherBtn" class="btn btn-secondary">👨‍🏫 Panel profesor</button>
+    </div>
+  </form>
+
+  <div id="message" class="error"></div>
+
+  <!-- Resultados del estudiante -->
+  <div id="resultContainer" class="result-card hidden">
+    <div class="student-name" id="studentName"></div>
+
+    <!-- Tabla de notas -->
+    <table class="grades-table">
+      <thead>
+        <tr>
+          <th colspan="4" class="group-header">📚 Tareas (2.5% c/u)</th>
+          <th colspan="3" class="group-header">🔬 Laboratorios (5% c/u)</th>
+          <th colspan="5" class="group-header">💻 Simuladores (3% c/u)</th>
+          <th colspan="4" class="group-header">📝 Exámenes (15% c/u)</th>
+          <th rowspan="2" class="final-grade">Nota Final</th>
+        </tr>
+        <tr>
+          <th>T1</th><th>T2</th><th>T3</th><th>T4</th>
+          <th>LAB1</th><th>LAB2</th><th>LAB3</th>
+          <th>SIM1</th><th>SIM2</th><th>SIM3</th><th>SIM4</th><th>SIM5</th>
+          <th>E1</th><th>E2</th><th>E3</th><th>E4</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td id="t1"></td><td id="t2"></td><td id="t3"></td><td id="t4"></td>
+          <td id="lab1"></td><td id="lab2"></td><td id="lab3"></td>
+          <td id="sim1"></td><td id="sim2"></td><td id="sim3"></td><td id="sim4"></td><td id="sim5"></td>
+          <td id="e1"></td><td id="e2"></td><td id="e3"></td><td id="e4"></td>
+          <td class="final-grade" id="finalGrade"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Observación -->
+    <div id="observation" class="observation hidden"></div>
+  </div>
+
+  <!-- Panel profesor (requiere clave) -->
+  <div id="teacherPanel" class="teacher-panel hidden">
+    <div class="form-group">
+      <label for="teacherPass">Clave de profesor</label>
+      <input type="text" id="teacherPass" placeholder="Ingrese la clave de acceso">
+      <button id="unlockTeacherBtn" class="btn btn-secondary" style="margin-top:10px;">🔓 Desbloquear</button>
+    </div>
+    <div id="teacherMsg" class="error"></div>
+    <div id="codesContainer" class="code-table hidden">
+      <h3>📋 Códigos de acceso para cada estudiante</h3>
+      <table>
+        <thead><tr><th>Carnet</th><th>Nombre</th><th>Código</th></tr></thead>
+        <tbody id="codesTableBody"></tbody>
+      </table>
+      <button id="hideCodesBtn" class="btn btn-danger mt-20" style="width:auto;">Ocultar</button>
+    </div>
+  </div>
+
+  <footer>Universidad Pedagógica Nacional Francisco Morazán · Dpto. de Registro</footer>
+</div>
+
+<script>
+// -------------------------------------------------------------
+// 1. DATOS CIFRADOS (XOR + Base64)
+// -------------------------------------------------------------
+const ENCRYPTED_DATA = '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';
+const XOR_KEY = "UPNFM2026";
+
+// Descifra los datos
+function decryptData(encoded, key) {
+  const binary = atob(encoded);
+  let result = '';
+  for (let i = 0; i < binary.length; i++) {
+    result += String.fromCharCode(binary.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+  }
+  return JSON.parse(result);
+}
+
+let estudiantes;
+try {
+  estudiantes = decryptData(ENCRYPTED_DATA, XOR_KEY);
+} catch (e) {
+  console.error("Error al descifrar datos.");
+  estudiantes = [];
+}
+
+// -------------------------------------------------------------
+// 2. FUNCIONES AUXILIARES
+// -------------------------------------------------------------
+function generarCodigo(carnet) {
+  const salt = "UPNFM2026";
+  let hash = 0;
+  const str = carnet + salt;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+    hash |= 0;
+  }
+  hash = Math.abs(hash);
+  let code = hash.toString(36);
+  while (code.length < 4) code = '0' + code;
+  return code.slice(0, 4);
+}
+
+// -------------------------------------------------------------
+// 3. LÓGICA DE LA INTERFAZ
+// -------------------------------------------------------------
+const form = document.getElementById('accessForm');
+const carnetInput = document.getElementById('carnet');
+const codigoInput = document.getElementById('codigo');
+const messageDiv = document.getElementById('message');
+const resultContainer = document.getElementById('resultContainer');
+const studentName = document.getElementById('studentName');
+
+// Celdas de notas (16 columnas)
+const t1 = document.getElementById('t1'), t2 = document.getElementById('t2');
+const t3 = document.getElementById('t3'), t4 = document.getElementById('t4');
+const lab1 = document.getElementById('lab1'), lab2 = document.getElementById('lab2'), lab3 = document.getElementById('lab3');
+const sim1 = document.getElementById('sim1'), sim2 = document.getElementById('sim2');
+const sim3 = document.getElementById('sim3'), sim4 = document.getElementById('sim4'), sim5 = document.getElementById('sim5');
+const e1 = document.getElementById('e1'), e2 = document.getElementById('e2'), e3 = document.getElementById('e3'), e4 = document.getElementById('e4');
+const finalGrade = document.getElementById('finalGrade');
+
+// Observación
+const observationDiv = document.getElementById('observation');
+
+// Panel profesor
+const teacherPanel = document.getElementById('teacherPanel');
+const showTeacherBtn = document.getElementById('showTeacherBtn');
+const teacherPassInput = document.getElementById('teacherPass');
+const unlockTeacherBtn = document.getElementById('unlockTeacherBtn');
+const teacherMsg = document.getElementById('teacherMsg');
+const codesContainer = document.getElementById('codesContainer');
+const codesTableBody = document.getElementById('codesTableBody');
+const hideCodesBtn = document.getElementById('hideCodesBtn');
+
+// Máximos y nombres de columnas (suma total = 100)
+const MAX_VALUES = {
+  t1:2.5, t2:2.5, t3:2.5, t4:2.5,
+  lab1:5, lab2:5, lab3:5,
+  sim1:3, sim2:3, sim3:3, sim4:3, sim5:3,
+  e1:15, e2:15, e3:15, e4:15
+};
+const COLUMN_NAMES = {
+  t1:'T1', t2:'T2', t3:'T3', t4:'T4',
+  lab1:'LAB1', lab2:'LAB2', lab3:'LAB3',
+  sim1:'SIM1', sim2:'SIM2', sim3:'SIM3', sim4:'SIM4', sim5:'SIM5',
+  e1:'E1', e2:'E2', e3:'E3', e4:'E4'
+};
+const ALL_KEYS = ['t1','t2','t3','t4','lab1','lab2','lab3','sim1','sim2','sim3','sim4','sim5','e1','e2','e3','e4'];
+
+function mostrarResultados(estudiante) {
+  let notaActual = 0;
+  let pendientes = [];
+  let maxPosible = 0;
+  ALL_KEYS.forEach(k => {
+    const val = estudiante[k];
+    if (val !== null && val !== undefined) {
+      notaActual += val;
+    } else {
+      pendientes.push(COLUMN_NAMES[k]);
+    }
+    maxPosible += MAX_VALUES[k];
+  });
+
+  const notaNecesaria = 65 - notaActual;
+  const aprobado = notaNecesaria <= 0;
+
+  // Asignar valores a las celdas
+  t1.textContent = (estudiante.t1 !== null && estudiante.t1 !== undefined) ? estudiante.t1 : '-';
+  t2.textContent = (estudiante.t2 !== null && estudiante.t2 !== undefined) ? estudiante.t2 : '-';
+  t3.textContent = (estudiante.t3 !== null && estudiante.t3 !== undefined) ? estudiante.t3 : '-';
+  t4.textContent = (estudiante.t4 !== null && estudiante.t4 !== undefined) ? estudiante.t4 : '-';
+  lab1.textContent = (estudiante.lab1 !== null && estudiante.lab1 !== undefined) ? estudiante.lab1 : '-';
+  lab2.textContent = (estudiante.lab2 !== null && estudiante.lab2 !== undefined) ? estudiante.lab2 : '-';
+  lab3.textContent = (estudiante.lab3 !== null && estudiante.lab3 !== undefined) ? estudiante.lab3 : '-';
+  sim1.textContent = (estudiante.sim1 !== null && estudiante.sim1 !== undefined) ? estudiante.sim1 : '-';
+  sim2.textContent = (estudiante.sim2 !== null && estudiante.sim2 !== undefined) ? estudiante.sim2 : '-';
+  sim3.textContent = (estudiante.sim3 !== null && estudiante.sim3 !== undefined) ? estudiante.sim3 : '-';
+  sim4.textContent = (estudiante.sim4 !== null && estudiante.sim4 !== undefined) ? estudiante.sim4 : '-';
+  sim5.textContent = (estudiante.sim5 !== null && estudiante.sim5 !== undefined) ? estudiante.sim5 : '-';
+  e1.textContent = (estudiante.e1 !== null && estudiante.e1 !== undefined) ? estudiante.e1 : '-';
+  e2.textContent = (estudiante.e2 !== null && estudiante.e2 !== undefined) ? estudiante.e2 : '-';
+  e3.textContent = (estudiante.e3 !== null && estudiante.e3 !== undefined) ? estudiante.e3 : '-';
+  e4.textContent = (estudiante.e4 !== null && estudiante.e4 !== undefined) ? estudiante.e4 : '-';
+  finalGrade.textContent = notaActual.toFixed(2);
+
+  // Observación
+  let obsHTML = '';
+  if (aprobado) {
+    obsHTML = `<span class="approved">✅ ¡Felicidades! Has aprobado con una nota final de ${notaActual.toFixed(2)} puntos.</span><br>
+               <span>Tu porcentaje de logro es del ${((notaActual/maxPosible)*100).toFixed(1)}% sobre el máximo posible (${maxPosible} puntos).</span>`;
+  } else {
+    const faltante = notaNecesaria;
+    let totalPendiente = 0;
+    pendientes.forEach(nom => {
+      const key = Object.keys(COLUMN_NAMES).find(k => COLUMN_NAMES[k] === nom);
+      if (key) totalPendiente += MAX_VALUES[key];
+    });
+
+    obsHTML = `<span class="failed">⚠️ Aún no alcanzas la nota mínima de 65.</span><br>
+               <strong>Nota actual:</strong> ${notaActual.toFixed(2)} puntos<br>
+               <strong>Te faltan:</strong> ${faltante.toFixed(2)} puntos para llegar a 65.<br>`;
+
+    if (pendientes.length > 0) {
+      obsHTML += `<strong>Evaluaciones pendientes:</strong> ${pendientes.join(', ')}<br>
+                  <strong>Puntos máximos que puedes obtener en ellas:</strong> ${totalPendiente} puntos.<br>`;
+      if (totalPendiente >= faltante) {
+        obsHTML += `<span style="color:#27ae60;">✅ Aún tienes oportunidad de aprobar. Debes obtener al menos ${faltante.toFixed(2)} puntos de los ${totalPendiente} disponibles en las pendientes.</span>`;
+      } else {
+        obsHTML += `<span style="color:#e74c3c;">❌ Incluso si obtienes el máximo en todas las pendientes (${totalPendiente} puntos), no alcanzarías los 65 (te faltarían ${(faltante - totalPendiente).toFixed(2)} puntos).</span>`;
+      }
+    } else {
+      obsHTML += `<span style="color:#e74c3c;">❌ No tienes más evaluaciones pendientes. Has obtenido ${notaActual.toFixed(2)} puntos, por debajo de 65.</span>`;
+    }
+    obsHTML += `<br><span style="font-size:0.9rem;color:#555;">Máximo posible total: ${maxPosible} puntos.</span>`;
+  }
+
+  observationDiv.innerHTML = obsHTML;
+  observationDiv.classList.remove('hidden');
+
+  studentName.textContent = `👤 ${estudiante.nombre}`;
+  resultContainer.classList.remove('hidden');
+  messageDiv.textContent = '';
+  messageDiv.className = '';
+}
+
+// Envío del formulario (alumno)
+form.addEventListener('submit', function(e) {
+  e.preventDefault();
+  const carnet = carnetInput.value.trim();
+  const codigo = codigoInput.value.trim().toLowerCase();
+  if (!carnet || !codigo) {
+    messageDiv.textContent = '⚠️ Ingrese carnet y código.';
+    messageDiv.className = 'error';
+    resultContainer.classList.add('hidden');
+    return;
+  }
+  const estudiante = estudiantes.find(est => est.carnet === carnet);
+  if (!estudiante) {
+    messageDiv.textContent = '❌ Carnet no encontrado.';
+    messageDiv.className = 'error';
+    resultContainer.classList.add('hidden');
+    return;
+  }
+  const codigoCorrecto = generarCodigo(carnet);
+  if (codigo !== codigoCorrecto) {
+    messageDiv.textContent = '❌ Código incorrecto.';
+    messageDiv.className = 'error';
+    resultContainer.classList.add('hidden');
+    return;
+  }
+  messageDiv.textContent = '✅ Acceso concedido.';
+  messageDiv.className = 'success';
+  mostrarResultados(estudiante);
+});
+
+// Mostrar/ocultar panel profesor
+showTeacherBtn.addEventListener('click', function() {
+  teacherPanel.classList.toggle('hidden');
+  if (!teacherPanel.classList.contains('hidden')) {
+    teacherPassInput.value = '';
+    teacherMsg.textContent = '';
+    codesContainer.classList.add('hidden');
+  }
+});
+
+// Desbloquear panel profesor (clave "20152028" en Base64)
+unlockTeacherBtn.addEventListener('click', function() {
+  const pass = teacherPassInput.value.trim();
+  const TEACHER_PASS = atob("MjAxNTIwMjg="); // "20152028"
+  if (pass === TEACHER_PASS) {
+    teacherMsg.textContent = '✅ Acceso autorizado.';
+    teacherMsg.className = 'success';
+    codesTableBody.innerHTML = '';
+    estudiantes.forEach(est => {
+      const tr = document.createElement('tr');
+      const tdCarnet = document.createElement('td');
+      tdCarnet.textContent = est.carnet;
+      const tdNombre = document.createElement('td');
+      tdNombre.textContent = est.nombre;
+      const tdCodigo = document.createElement('td');
+      tdCodigo.className = 'code-value';
+      tdCodigo.textContent = generarCodigo(est.carnet);
+      tr.appendChild(tdCarnet);
+      tr.appendChild(tdNombre);
+      tr.appendChild(tdCodigo);
+      codesTableBody.appendChild(tr);
+    });
+    codesContainer.classList.remove('hidden');
+  } else {
+    teacherMsg.textContent = '❌ Clave incorrecta.';
+    teacherMsg.className = 'error';
+    codesContainer.classList.add('hidden');
+  }
+});
+
+// Ocultar códigos
+hideCodesBtn.addEventListener('click', function() {
+  codesContainer.classList.add('hidden');
+  teacherMsg.textContent = '';
+});
+
+// Inicio: ocultar resultados y panel
+resultContainer.classList.add('hidden');
+teacherPanel.classList.add('hidden');
+codesContainer.classList.add('hidden');
+</script>
+</body>
+</html>
